@@ -10,11 +10,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
   prepare:
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     # compute a single timestamp, version, and repo metadata for the entire workflow
     outputs:
@@ -70,6 +71,9 @@ jobs:
           fi
 
   docker:
+    permissions:
+      contents: read
+      packages: write
     needs: [prepare]
     strategy:
       fail-fast: false
@@ -169,6 +173,8 @@ jobs:
           file: ./docker/Dockerfile
 
   create-manifest:
+    permissions:
+      packages: write
     # wait for prepare and all matrix builds to finish
     needs: [prepare, docker]
     runs-on: ubuntu-24.04
