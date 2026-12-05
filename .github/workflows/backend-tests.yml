@@ -103,6 +103,12 @@ jobs:
           fi
           REPO_OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           REPO_NAME="$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')"
+          # Forks usually never publish their own base image (it needs Docker Hub
+          # secrets and an ffmpeg image), so fall back to the public upstream one.
+          if [ "${REPO_OWNER}" != "dispatcharr" ]; then
+            REPO_OWNER="dispatcharr"
+            REPO_NAME="dispatcharr"
+          fi
           echo "image=ghcr.io/${REPO_OWNER}/${REPO_NAME}:${TAG}" >> "$GITHUB_OUTPUT"
           if grep -qx 'pyproject.toml' /tmp/changed_paths.txt || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "sync_python_deps=true" >> "$GITHUB_OUTPUT"
