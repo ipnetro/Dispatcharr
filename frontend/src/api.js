@@ -272,27 +272,25 @@ export default class API {
         return data;
       }
 
-      allChannels.concat(Array.isArray(data?.results) ? data.results : []);
+      allChannels.push(...(Array.isArray(data?.results) ? data.results : []));
 
-      const totalPages = Math.max(1, Math.ceil(data.count / pageSize)) - 1;
+      const totalPages = Math.max(1, Math.ceil((data?.count || 0) / pageSize));
       const apiCalls = [];
       for (let page = 2; page <= totalPages; page++) {
-        apiCalls.push(
-          new Promise(async (resolve) => {
-            const response = await request(
-              `${host}/api/channels/channels/?page=${page}&page_size=${pageSize}`
-            );
-
-            return resolve(
-              Array.isArray(response?.results) ? response.results : []
-            );
-          })
-        );
+        apiCalls.push(async () => {
+          const response = await request(
+            `${host}/api/channels/channels/?page=${page}&page_size=${pageSize}`
+          );
+          return Array.isArray(response?.results) ? response.results : [];
+        });
       }
 
-      const allResults = await Limiter.all(5, apiCalls);
+      const remainingPages = (await Limiter.Limiter(5, apiCalls)) || [];
+      for (const pageResults of remainingPages) {
+        allChannels.push(...pageResults);
+      }
 
-      return allResults;
+      return allChannels;
     } catch (e) {
       errorNotification('Failed to retrieve channels', e);
     }

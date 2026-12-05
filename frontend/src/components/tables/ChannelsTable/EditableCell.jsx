@@ -393,7 +393,7 @@ const EditableGroupCellInner = ({
         }
       } catch (error) {
         console.error('Failed to update channel group:', error);
-        notifyInlineSaveError(column.id, error);
+        notifyInlineSaveError('channel_group_id', error);
       }
     },
     [row.original]
@@ -568,7 +568,7 @@ const EditableEPGCellInner = ({
         }
       } catch (error) {
         console.error('Failed to update EPG:', error);
-        notifyInlineSaveError(column.id, error);
+        notifyInlineSaveError('epg_data_id', error);
       }
     },
     [row.original]
@@ -694,7 +694,7 @@ const EditableLogoCellInner = ({ row, logoId, onBlur }) => {
         }
       } catch (error) {
         console.error('Failed to update logo:', error);
-        notifyInlineSaveError(column.id, error);
+        notifyInlineSaveError('logo_id', error);
       }
     },
     [row.original]
