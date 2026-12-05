@@ -190,19 +190,27 @@ def setup_celery_logging(**kwargs):
         if log_level not in ['TRACE']:
             # Add a custom filter to completely filter out the repetitive messages
             class SuppressFilter(logging.Filter):
+                def __init__(self, target_logger_name):
+                    super().__init__()
+                    # Bind the logger name now; a closure over the loop
+                    # variable would see only the last name in the list.
+                    self.target_logger_name = target_logger_name
+
                 def filter(self, record):
+                    # record.msg is not always a str (e.g. an exception object).
+                    msg = str(getattr(record, 'msg', ''))
                     # Return False to completely suppress these specific patterns
                     if (
-                        "succeeded in" in getattr(record, 'msg', '') or
-                        "Scheduler: Sending due task" in getattr(record, 'msg', '') or
-                        "received" in getattr(record, 'msg', '') or
-                        (logger_name == 'celery.pool' and "Apply" in getattr(record, 'msg', ''))
+                        "succeeded in" in msg or
+                        "Scheduler: Sending due task" in msg or
+                        "received" in msg or
+                        (self.target_logger_name == 'celery.pool' and "Apply" in msg)
                     ):
                         return False  # Don't log these messages at all
                     return True  # Log all other messages
 
             # Add the filter to each logger
-            celery_logger.addFilter(SuppressFilter())
+            celery_logger.addFilter(SuppressFilter(logger_name))
 
         # Set all Celery loggers to the configured level
         # This ensures they respect TRACE/DEBUG when set

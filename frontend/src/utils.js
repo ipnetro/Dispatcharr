@@ -16,22 +16,18 @@ export default {
       head.forEach(function (x) {
         var res = x();
         resolved.push(res);
-        res.then(function (y) {
-          runNext();
-          return y;
-        });
+        // Advance on success and on failure; a rejected task must not
+        // stall the queue (Promise.all below still surfaces the error).
+        res.then(runNext, runNext);
       });
       function runNext() {
         if (processed == tail.length) {
           resolve(Promise.all(resolved));
         } else {
-          resolved.push(
-            tail[processed]().then(function (x) {
-              runNext();
-              return x;
-            })
-          );
+          var next = tail[processed]();
           processed++;
+          resolved.push(next);
+          next.then(runNext, runNext);
         }
       }
     });
